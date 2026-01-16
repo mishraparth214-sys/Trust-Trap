@@ -1,9 +1,9 @@
 /* static/style.css — theme & animations */
 :root{
-  --bg1:#071024;
-  --bg2:#1f2b4a;
-  --accent1:#7c3aed;
-  --accent2:#06b6d4;
+  --bg1:#0a0c88;
+  --bg2:rgb(179, 49, 71);
+  --accent1:#992e69;
+  --accent2:#3d6694;
 }
 body{
   background: linear-gradient(135deg,var(--bg1),var(--bg2));
@@ -17,14 +17,15 @@ body{
 }
 .site-header{
   background: linear-gradient(90deg,var(--accent2),var(--accent1));
-  box-shadow: 0 6px 18px rgba(2,6,23,0.6);
+  box-shadow: 0 6px 18px rgba(85, 4, 4, 0.6);
   border-bottom-left-radius: 10px;
   border-bottom-right-radius: 10px;
   color:white;
 }
 .brand-title{ font-weight:700; font-size:18px; }
 .brand-sub{ font-size:12px; opacity:0.9; }
-.logo-circle{ width:48px;height:48px;border-radius:12px; display:flex;align-items:center;justify-content:center; background:rgba(255,255,255,0.12); font-weight:700; color:#fff;}
+.logo-circle{ width:48px;height:48px;border-radius:12px; display:flex;align-items:center;justify-content:center; background:rgba(255,255,255,0.12); font-weight:700; color:#fff;
+i}
 .card{ border-radius:12px; overflow:hidden; }
 .tool-card{ transition:transform .2s ease, box-shadow .2s ease; }
 .tool-card:hover{ transform:translateY(-6px); box-shadow:0 10px 30px rgba(2,6,23,0.6); }

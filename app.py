@@ -4,11 +4,11 @@ from dotenv import load_dotenv
 import sqlite3
 import os
 
-import os
 from werkzeug.security import generate_password_hash, check_password_hash
 from authlib.integrations.flask_client import OAuth
 
-load_dotenv() 
+load_dotenv()
+
 # ---- Config ----
 app = Flask(__name__)
 app.secret_key = os.environ.get("TRUSTTRAP_SECRET", "change_this_secret_now")  # change in production
@@ -28,8 +28,8 @@ if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET:
         authorize_url='https://accounts.google.com/o/oauth2/v2/auth',
         api_base_url='https://www.googleapis.com/oauth2/v2/',
         client_kwargs={'scope': 'openid email profile'},
-    userinfo_endpoint='https://openidconnect.googleapis.com/v2/userinfo',
-    jwks_uri = "https://www.googleapis.com/oauth2/v3/certs"
+        userinfo_endpoint='https://openidconnect.googleapis.com/v2/userinfo',
+        jwks_uri="https://www.googleapis.com/oauth2/v3/certs"
     )
 else:
     google = None  # Google login unavailable until env vars set
@@ -76,6 +76,16 @@ def detect_phishing_email(text: str) -> bool:
     s = (text or "").lower()
     phrases = ["urgent", "verify your account", "update password", "click here", "you won", "free money"]
     return any(p in s for p in phrases)
+
+def detect_phishing_sms(text: str) -> bool:
+    s = (text or "").lower()
+    keywords = [
+        "otp", "one-time", "verification", "verify", "account", "password",
+        "urgent", "click", "http", "https", "bit.ly", "tinyurl", "won", "congrat",
+        "claim", "free", "prize", "bank", "transaction", "alert"
+    ]
+    return any(k in s for k in keywords)
+
 
 # ---- Routes ----
 @app.route("/")
@@ -169,6 +179,7 @@ def logout():
 def url_detector():
     if "user_id" not in session:
         return redirect(url_for("login"))
+
     result = None
     flagged = False
     if request.method == "POST":
@@ -176,16 +187,41 @@ def url_detector():
         flagged = detect_phishing_url(url)
         result = "Phishing" if flagged else "Safe"
         conn = get_db_connection()
-        conn.execute("INSERT INTO scans (user_id, input_text, result, scan_type) VALUES (?, ?, ?, ?)",
-                     (session["user_id"], url, result, "URL"))
+        conn.execute(
+            "INSERT INTO scans (user_id, input_text, result, scan_type) VALUES (?, ?, ?, ?)",
+            (session["user_id"], url, result, "URL"),
+        )
         conn.commit()
         conn.close()
+
     return render_template("url.html", result=result, flagged=flagged)
+
+@app.route("/sms", methods=["GET", "POST"])
+def sms_detector():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    result = None
+    flagged = False
+    if request.method == "POST":
+        sms_text = request.form.get("sms_text", "").strip()
+        flagged = detect_phishing_sms(sms_text)
+        result = "Phishing" if flagged else "Safe"
+        conn = get_db_connection()
+        conn.execute(
+            "INSERT INTO scans (user_id, input_text, result, scan_type) VALUES (?, ?, ?, ?)",
+            (session["user_id"], sms_text, result, "SMS"),
+        )
+        conn.commit()
+        conn.close()
+
+    return render_template("sms.html", result=result, flagged=flagged)
 
 @app.route("/email", methods=["GET", "POST"])
 def email_detector():
     if "user_id" not in session:
         return redirect(url_for("login"))
+
     result = None
     flagged = False
     if request.method == "POST":
@@ -193,23 +229,31 @@ def email_detector():
         flagged = detect_phishing_email(email_text)
         result = "Phishing" if flagged else "Safe"
         conn = get_db_connection()
-        conn.execute("INSERT INTO scans (user_id, input_text, result, scan_type) VALUES (?, ?, ?, ?)",
-                     (session["user_id"], email_text, result, "Email"))
+        conn.execute(
+            "INSERT INTO scans (user_id, input_text, result, scan_type) VALUES (?, ?, ?, ?)",
+            (session["user_id"], email_text, result, "Email"),
+        )
         conn.commit()
         conn.close()
+
     return render_template("email.html", result=result, flagged=flagged)
+
+@app.route("/about")
+def about():
+    return render_template("about.html")
 
 @app.route("/history")
 def history():
     if "user_id" not in session:
         return redirect(url_for("login"))
     conn = get_db_connection()
-    rows = conn.execute("SELECT * FROM scans WHERE user_id = ? ORDER BY created_at DESC", (session["user_id"],)).fetchall()
+    rows = conn.execute(
+        "SELECT * FROM scans WHERE user_id = ? ORDER BY created_at DESC",
+        (session["user_id"],)
+    ).fetchall()
     conn.close()
     return render_template("history.html", scans=rows)
 
 # ---- Run ----
 if __name__ == "__main__":
-    # app.run(debug=True)
-    app.run(host='0.0.0.0', port=5000)
-
+    app.run(host="0.0.0.0", port=5000, debug=True)

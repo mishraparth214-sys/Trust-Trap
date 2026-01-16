@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card shadow-sm p-4">
+      <h3>About TrustTrap</h3>
+      <p>
+        TrustTrap is an educational demo that demonstrates simple heuristic checks for phishing
+        content in URLs, emails, and SMS messages. It's not a production-grade security product.
+      </p>
+      <h5>What we do</h5>
+      <ul>
+        <li>Scan input for suspicious keywords and patterns</li>
+        <li>Store scans in a local SQLite database for review</li>
+        <li>Provide a simple UI to try out scanning techniques</li>
+      </ul>
+      <p class="text-muted small">Built as a demo project — always exercise caution when handling real suspicious messages.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
